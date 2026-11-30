@@ -5,6 +5,7 @@ export interface User {
   name: string;
   email: string;
   role: UserRole;
+  status?: 'active' | 'inactive';
   password?: string; // used for mock auth verification
   teamId?: string;
   teamName?: string;

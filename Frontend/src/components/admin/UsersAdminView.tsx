@@ -203,7 +203,7 @@ export const UsersAdminView: React.FC = () => {
     setEmail(userToEdit.email);
     setPhone(userToEdit.phone ? userToEdit.phone.replace(/\D/g, '').slice(0, 11) : '');
     setRole(userToEdit.role);
-    setIsActive(userToEdit.isActive !== false);
+    setIsActive(userToEdit.status ? userToEdit.status === 'active' : userToEdit.isActive !== false);
     setTeamId(userToEdit.teamId || '');
     setManagerName(userToEdit.managerName || '');
     setTeamLeadName(userToEdit.teamLeadName || '');
@@ -409,7 +409,8 @@ export const UsersAdminView: React.FC = () => {
       // Status
       if (selectedStatusFilter !== 'All') {
         const isAct = selectedStatusFilter === 'Active';
-        if (u.isActive !== isAct) return false;
+        const userActive = u.status ? u.status === 'active' : u.isActive;
+        if (userActive !== isAct) return false;
       }
 
       return true;
@@ -418,7 +419,7 @@ export const UsersAdminView: React.FC = () => {
 
   // Derived counts for summary strip
   const totalUsersCount = users.length;
-  const activeUsersCount = users.filter(u => u.isActive).length;
+  const activeUsersCount = users.filter(u => (u.status ? u.status === 'active' : u.isActive)).length;
   const managersCount = users.filter(u => u.role === 'Manager').length;
   const teamLeadsCount = users.filter(u => u.role === 'Team Lead').length;
   const employeesCount = users.filter(u => u.role === 'Employee').length;
@@ -772,36 +773,39 @@ export const UsersAdminView: React.FC = () => {
 
                       {/* Status */}
                       <td className="p-3.5">
-                        {canModifyThisUser ? (
-                          <button
-                            type="button"
-                            onClick={() => handleToggleStatus(u)}
-                            className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
-                              u.isActive
-                                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100'
-                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-slate-200'
-                            }`}
-                          >
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                u.isActive ? 'bg-emerald-500' : 'bg-slate-400'
+                        {(() => {
+                          const isUserActive = u.status ? u.status === 'active' : u.isActive;
+                          return canModifyThisUser ? (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleStatus(u)}
+                              className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md cursor-pointer transition-colors ${
+                                isUserActive
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-slate-200'
                               }`}
-                            />
-                            <span>{u.isActive ? 'Active' : 'Inactive'}</span>
-                          </button>
-                        ) : (
-                          <span
-                            className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 cursor-not-allowed"
-                            title="Protected account: Status cannot be modified"
-                          >
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  isUserActive ? 'bg-emerald-500' : 'bg-slate-400'
+                                }`}
+                              />
+                              <span>{isUserActive ? 'Active' : 'Inactive'}</span>
+                            </button>
+                          ) : (
                             <span
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                u.isActive ? 'bg-emerald-500' : 'bg-slate-400'
-                              }`}
-                            />
-                            <span>{u.isActive ? 'Active' : 'Inactive'}</span>
-                          </span>
-                        )}
+                              className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 cursor-not-allowed"
+                              title="Protected account: Status cannot be modified"
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  isUserActive ? 'bg-emerald-500' : 'bg-slate-400'
+                                }`}
+                              />
+                              <span>{isUserActive ? 'Active' : 'Inactive'}</span>
+                            </span>
+                          );
+                        })()}
                       </td>
 
                       {/* Actions */}

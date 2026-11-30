@@ -399,23 +399,33 @@ const mapFrontendActivityTypeToBackend = (type: string): 'Call' | 'Meeting' | 'N
 };
 
 // Reference DTO Mappers
-const mapUserDto = (u: any): User => ({
-  id: u.id,
-  name: u.name,
-  email: u.email,
-  phone: u.phone ? String(u.phone).replace(/\D/g, '').slice(0, 11) : '',
-  role: u.role || u.role_name || u.roleName,
-  isActive: u.status === 'active' || u.isActive === true || (u.is_active !== undefined ? u.is_active : true),
-  teamId: u.teamId || u.team_id || undefined,
-  teamName: u.teamName || u.team_name || undefined,
-  managerId: u.managerId || u.manager_id || undefined,
-  managerName: u.managerName || u.manager_name || undefined,
-  teamLeadId: u.teamLeadId || u.team_lead_id || undefined,
-  teamLeadName: u.teamLeadName || u.team_lead_name || undefined,
-  avatar: u.avatarUrl || u.avatar_url || u.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(u.name)}`,
-  createdAt: u.createdAt || u.created_at || new Date().toISOString(),
-  lastLogin: u.lastLogin || u.last_login
-});
+const mapUserDto = (u: any): User => {
+  const isAct = u.status !== undefined
+    ? u.status === 'active'
+    : (u.isActive !== undefined ? Boolean(u.isActive) : (u.is_active !== undefined ? Boolean(u.is_active) : true));
+  const resolvedStatus: 'active' | 'inactive' = u.status === 'inactive' || u.status === 'active'
+    ? u.status
+    : (isAct ? 'active' : 'inactive');
+
+  return {
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    phone: u.phone ? String(u.phone).replace(/\D/g, '').slice(0, 11) : '',
+    role: u.role || u.role_name || u.roleName,
+    status: resolvedStatus,
+    isActive: isAct,
+    teamId: u.teamId || u.team_id || undefined,
+    teamName: u.teamName || u.team_name || undefined,
+    managerId: u.managerId || u.manager_id || undefined,
+    managerName: u.managerName || u.manager_name || undefined,
+    teamLeadId: u.teamLeadId || u.team_lead_id || undefined,
+    teamLeadName: u.teamLeadName || u.team_lead_name || undefined,
+    avatar: u.avatarUrl || u.avatar_url || u.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(u.name)}`,
+    createdAt: u.createdAt || u.created_at || new Date().toISOString(),
+    lastLogin: u.lastLogin || u.last_login
+  };
+};
 
 const mapTeamDto = (t: any): Team => ({
   id: t.id,
@@ -2321,7 +2331,8 @@ export const CRMProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     try {
-      const newStatus = existing.isActive ? 'inactive' : 'active';
+      const isCurrentlyActive = existing.status ? existing.status === 'active' : existing.isActive;
+      const newStatus = isCurrentlyActive ? 'inactive' : 'active';
       const updatedDto = await usersApi.updateStatus(userId, newStatus);
       const updatedUser = mapUserDto(updatedDto);
       setUsers(prev => prev.map(u => (u.id === userId ? updatedUser : u)));
